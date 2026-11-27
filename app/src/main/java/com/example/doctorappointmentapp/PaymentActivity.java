@@ -86,9 +86,10 @@ public class PaymentActivity extends AppCompatActivity {
         btnPay.setEnabled(false);
         progress.setVisibility(View.VISIBLE);
 
+        final String number = isCard ? digitsOnly(etNumber.getText()) : "";
+
         // DUMMY payment gateway: waits 2 seconds, then returns a fake result
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            String number = isCard ? digitsOnly(etNumber.getText()) : "";
             // Test card ending 0002 behaves like a "declined" card for demo purposes
             boolean success = !(isCard && number.endsWith("0002"));
             savePayment(isCard, number, success);
@@ -155,7 +156,9 @@ public class PaymentActivity extends AppCompatActivity {
         p.amount = fee;
         p.method = isCard ? "CARD" : "CASH";
         // Security: store ONLY the last 4 digits. Never store the full number or CVV.
-        p.last4 = isCard ? number.substring(number.length() - 4) : "-";
+        p.last4 = (isCard && number != null && number.length() >= 4)
+                ? number.substring(number.length() - 4)
+                : "-";
         p.status = success ? "SUCCESS" : "FAILED";
         p.paidAt = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(new Date());
         db.insertPayment(p);

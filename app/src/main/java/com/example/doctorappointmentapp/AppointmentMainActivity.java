@@ -43,7 +43,8 @@ import java.util.Map;
 public class AppointmentMainActivity extends AppCompatActivity {
 
     private static final int SLOT_MINUTES = 30;
-    private static final int TEMP_USER_ID = 1;   // NEW: the test user, replaced by the logged-in user later
+    private int currentUserId = 1;
+    private String userEmail = null;
 
     private DatabaseHelper db;                   // NEW
     private Spinner spHospital, spSpecialization, spDoctor, spTime;
@@ -64,16 +65,15 @@ public class AppointmentMainActivity extends AppCompatActivity {
         db = new DatabaseHelper(this);
         loadHolidays();
 
+        userEmail = getIntent().getStringExtra("email");
+        loadUserDetails();
+
         spHospital = findViewById(R.id.spHospital);
         spSpecialization = findViewById(R.id.spSpecialization);
         spDoctor = findViewById(R.id.spDoctor);
         spTime = findViewById(R.id.spTime);
         btnDate = findViewById(R.id.btnDate);
         btnConfirm = findViewById(R.id.btnConfirm);
-
-        // Fake patient details (will come from the account later)
-        ((TextView) findViewById(R.id.tvPatientName)).setText("Nimal Perera");
-        ((TextView) findViewById(R.id.tvPatientPhone)).setText("077 123 4567");
 
         // Start state: only the hospital dropdown is usable
         loadSpinner(spHospital, "Select hospital",
@@ -142,8 +142,32 @@ public class AppointmentMainActivity extends AppCompatActivity {
             public void onNothingSelected(AdapterView<?> parent) { }
         });
 
-        findViewById(R.id.btnMyAppointments).setOnClickListener(v ->
-                startActivity(new Intent(this, MyAppointmentsActivity.class)));
+        findViewById(R.id.btnMyAppointments).setOnClickListener(v -> {
+            Intent intent = new Intent(this, MyAppointmentsActivity.class);
+            intent.putExtra("email", userEmail);
+            intent.putExtra("userId", currentUserId);
+            startActivity(intent);
+        });
+    }
+
+    private void loadUserDetails() {
+        TextView tvName = findViewById(R.id.tvPatientName);
+        TextView tvPhone = findViewById(R.id.tvPatientPhone);
+
+        if (userEmail != null && !userEmail.isEmpty()) {
+            android.database.Cursor cursor = db.getUser(userEmail);
+            if (cursor != null && cursor.moveToFirst()) {
+                currentUserId = cursor.getInt(cursor.getColumnIndexOrThrow("id"));
+                String name = cursor.getString(cursor.getColumnIndexOrThrow("name"));
+                String phone = cursor.getString(cursor.getColumnIndexOrThrow("phone"));
+                tvName.setText(name);
+                tvPhone.setText(phone);
+            }
+            if (cursor != null) cursor.close();
+        } else {
+            tvName.setText("Nimal Perera");
+            tvPhone.setText("077 123 4567");
+        }
     }
 
     @Override
@@ -215,9 +239,96 @@ public class AppointmentMainActivity extends AppCompatActivity {
     }
 
     // AI-assisted skeleton (Claude); pattern from Lab Worksheet 9 (Volley, JsonObjectRequest)
-    private final Map<String, String> holidays = new HashMap<>();   // "2026-12-25" -> "Christmas Day"
+    private final Map<String, String> holidays = new HashMap<>();   // "YYYY-MM-DD" -> "Holiday Name"
+
+    private void initSriLankanHolidays() {
+        // Sri Lankan Public & Bank Holidays (2025, 2026, and 2027)
+
+        // 2025
+        holidays.put("2025-01-13", "Duruthu Full Moon Poya Day");
+        holidays.put("2025-01-14", "Tamil Thai Pongal Day");
+        holidays.put("2025-02-04", "National Day (Independence Day)");
+        holidays.put("2025-02-12", "Nawam Full Moon Poya Day");
+        holidays.put("2025-02-26", "Mahasivarathri Day");
+        holidays.put("2025-03-13", "Medin Full Moon Poya Day");
+        holidays.put("2025-03-31", "Id-Ul-Fitr (Ramazan)");
+        holidays.put("2025-04-12", "Bak Full Moon Poya Day");
+        holidays.put("2025-04-13", "Day prior to Sinhala & Tamil New Year Day");
+        holidays.put("2025-04-14", "Sinhala & Tamil New Year Day");
+        holidays.put("2025-04-18", "Good Friday");
+        holidays.put("2025-05-01", "May Day");
+        holidays.put("2025-05-12", "Vesak Full Moon Poya Day");
+        holidays.put("2025-05-13", "Day following Vesak Full Moon Poya Day");
+        holidays.put("2025-06-07", "Id-Ul-Alha (Hadji)");
+        holidays.put("2025-06-10", "Poson Full Moon Poya Day");
+        holidays.put("2025-07-10", "Esala Full Moon Poya Day");
+        holidays.put("2025-08-08", "Nikini Full Moon Poya Day");
+        holidays.put("2025-09-05", "Milad-Un-Nabi (Prophet's Birthday)");
+        holidays.put("2025-09-07", "Binara Full Moon Poya Day");
+        holidays.put("2025-10-06", "Vap Full Moon Poya Day");
+        holidays.put("2025-10-20", "Deepavali Festival Day");
+        holidays.put("2025-11-05", "Il Full Moon Poya Day");
+        holidays.put("2025-12-04", "Unduvap Full Moon Poya Day");
+        holidays.put("2025-12-25", "Christmas Day");
+
+        // 2026
+        holidays.put("2026-01-03", "Duruthu Full Moon Poya Day");
+        holidays.put("2026-01-15", "Tamil Thai Pongal Day");
+        holidays.put("2026-02-01", "Nawam Full Moon Poya Day");
+        holidays.put("2026-02-04", "National Day (Independence Day)");
+        holidays.put("2026-02-15", "Maha Sivarathri Day");
+        holidays.put("2026-03-02", "Medin Full Moon Poya Day");
+        holidays.put("2026-03-21", "Eid-ul-Fitr (Ramazan)");
+        holidays.put("2026-04-01", "Bak Full Moon Poya Day");
+        holidays.put("2026-04-03", "Good Friday");
+        holidays.put("2026-04-13", "Day prior to Sinhala & Tamil New Year Day");
+        holidays.put("2026-04-14", "Sinhala & Tamil New Year Day");
+        holidays.put("2026-05-01", "May Day / Vesak Full Moon Poya Day");
+        holidays.put("2026-05-02", "Day following Vesak Full Moon Poya Day");
+        holidays.put("2026-05-28", "Eid-ul-Adha (Hadji)");
+        holidays.put("2026-05-30", "Adhi Poson Full Moon Poya Day");
+        holidays.put("2026-06-29", "Poson Full Moon Poya Day");
+        holidays.put("2026-07-29", "Esala Full Moon Poya Day");
+        holidays.put("2026-08-26", "Milad-Un-Nabi (Prophet's Birthday)");
+        holidays.put("2026-08-27", "Nikini Full Moon Poya Day");
+        holidays.put("2026-09-26", "Binara Full Moon Poya Day");
+        holidays.put("2026-10-25", "Vap Full Moon Poya Day");
+        holidays.put("2026-11-08", "Deepavali Festival Day");
+        holidays.put("2026-11-24", "Il Full Moon Poya Day");
+        holidays.put("2026-12-23", "Unduvap Full Moon Poya Day");
+        holidays.put("2026-12-25", "Christmas Day");
+
+        // 2027
+        holidays.put("2027-01-15", "Tamil Thai Pongal Day");
+        holidays.put("2027-01-22", "Duruthu Full Moon Poya Day");
+        holidays.put("2027-02-04", "National Day (Independence Day)");
+        holidays.put("2027-02-20", "Navam Full Moon Poya Day");
+        holidays.put("2027-03-06", "Maha Sivarathri Day");
+        holidays.put("2027-03-10", "Id-Ul-Fitr (Ramazan)");
+        holidays.put("2027-03-22", "Medin Full Moon Poya Day");
+        holidays.put("2027-03-26", "Good Friday");
+        holidays.put("2027-04-13", "Day prior to Sinhala & Tamil New Year Day");
+        holidays.put("2027-04-14", "Sinhala & Tamil New Year Day");
+        holidays.put("2027-04-20", "Bak Full Moon Poya Day");
+        holidays.put("2027-05-01", "May Day");
+        holidays.put("2027-05-17", "Id-Ul-Alha (Hadji)");
+        holidays.put("2027-05-19", "Vesak Full Moon Poya Day");
+        holidays.put("2027-05-20", "Day following Vesak Full Moon Poya Day");
+        holidays.put("2027-06-18", "Poson Full Moon Poya Day");
+        holidays.put("2027-07-18", "Esala Full Moon Poya Day");
+        holidays.put("2027-08-15", "Milad-Un-Nabi (Prophet's Birthday)");
+        holidays.put("2027-08-16", "Nikini Full Moon Poya Day");
+        holidays.put("2027-09-15", "Binara Full Moon Poya Day");
+        holidays.put("2027-10-15", "Vap Full Moon Poya Day");
+        holidays.put("2027-10-28", "Deepavali Festival Day");
+        holidays.put("2027-11-13", "Il Full Moon Poya Day");
+        holidays.put("2027-12-13", "Unduvap Full Moon Poya Day");
+        holidays.put("2027-12-25", "Christmas Day");
+    }
 
     private void loadHolidays() {
+        initSriLankanHolidays();
+
         final String API_KEY = "TAvaBDVMTnOsed8XwUff0GNj4Qc7XFYC";
         String url = "https://calendarific.com/api/v2/holidays?api_key=" + API_KEY
                 + "&country=LK&year=" + LocalDate.now().getYear();
@@ -236,18 +347,15 @@ public class AppointmentMainActivity extends AppCompatActivity {
                             }
                             holidays.put(date, name);                          // store it in the Map
                         }
-                        Toast.makeText(this, "Holidays loaded: " + holidays.size(), Toast.LENGTH_LONG).show();   // temporary debug
                         refreshTimes();
                         updateConfirmButton();
                     } catch (JSONException e) {
-                        Toast.makeText(this, "Holiday data could not be read", Toast.LENGTH_LONG).show();
-
+                        Log.d("API", "Holiday response parse error: " + e.getMessage());
                     }
                 },
                 error -> {
                     Log.d("API", "Holiday request failed: " + error);
-                    Toast.makeText(this, "Holiday check unavailable (no data loaded)", Toast.LENGTH_LONG).show();
-                }  // booking still works
+                }
         );
         queue.add(request);
     }
@@ -258,20 +366,27 @@ public class AppointmentMainActivity extends AppCompatActivity {
         String[] info = db.getDoctorInfo(doctorName);
         if (info == null) return;
 
+        int fee = Integer.parseInt(info[1]);
         long result = db.bookAppointment(
-                TEMP_USER_ID,
+                currentUserId,
                 Integer.parseInt(info[0]),       // doctor_id
                 selectedDate,
                 time,
-                Integer.parseInt(info[1]));      // fee
+                fee);
 
         if (result == -1) {
             // The unique index refused it: someone already holds that slot
             Toast.makeText(this, "That time was just taken. Please pick another.",
                     Toast.LENGTH_LONG).show();
         } else {
-            Toast.makeText(this, "Appointment booked for " + selectedDate + " at " + time,
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Appointment booked! Proceeding to payment...",
+                    Toast.LENGTH_SHORT).show();
+
+            Intent payIntent = new Intent(this, PaymentActivity.class);
+            payIntent.putExtra("doctor_name", doctorName);
+            payIntent.putExtra("appointment_date", selectedDate + " " + time);
+            payIntent.putExtra("fee", (double) fee);
+            startActivity(payIntent);
         }
         refreshTimes();             // reload free times (the booked one disappears)
         updateConfirmButton();

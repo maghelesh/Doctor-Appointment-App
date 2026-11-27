@@ -16,7 +16,7 @@ import java.util.List;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "clinic.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     public static final String TABLE_USERS = "users";
 
@@ -32,14 +32,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        // Database schema and some queries created by c'est moi Oleen :>
-        db.execSQL("CREATE TABLE users (" +
+        // ----------------------------- USERS TABLE ----------------------------------------------
+        db.execSQL("CREATE TABLE " + TABLE_USERS + " (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "full_name TEXT NOT NULL, " +
-                "email TEXT NOT NULL UNIQUE, " +
+                "name TEXT NOT NULL, " +
+                "email TEXT UNIQUE NOT NULL, " +
                 "phone TEXT NOT NULL, " +
-                "password_hash TEXT NOT NULL)");
+                "dob TEXT, " +
+                "gender TEXT, " +
+                "password TEXT NOT NULL, " +
+                "emergency_contact TEXT)");
 
+        // ----------------------------- CLINIC SCHEMA --------------------------------------------
         db.execSQL("CREATE TABLE hospitals (" +
                 "hospital_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "name TEXT NOT NULL, " +
@@ -58,7 +62,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         db.execSQL("CREATE TABLE appointments (" +
                 "appointment_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, " +
+                "user_id INTEGER NOT NULL REFERENCES " + TABLE_USERS + "(id) ON DELETE CASCADE, " +
                 "doctor_id INTEGER NOT NULL REFERENCES doctors(doctor_id) ON DELETE CASCADE, " +
                 "appointment_date TEXT NOT NULL, " +
                 "appointment_time TEXT NOT NULL, " +
@@ -71,8 +75,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "ON appointments(doctor_id, appointment_date, appointment_time) " +
                 "WHERE status = 'BOOKED'");
 
-        db.execSQL("INSERT INTO users (full_name, email, phone, password_hash) " +
-                "VALUES ('Nimal Perera', 'test@mail.com', '0771234567', 'x')");
+        db.execSQL("INSERT INTO " + TABLE_USERS + " (id, name, email, phone, dob, gender, password, emergency_contact) " +
+                "VALUES (1, 'Nimal Perera', 'test@mail.com', '0771234567', '01/01/1990', 'Male', 'x', '0771234567')");
 
         db.execSQL("INSERT INTO hospitals (name, address) VALUES " +
                 "('City General Hospital', '12 Main Street, Colombo'), " +
@@ -95,25 +99,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "(1, 1, '2026-10-10', '10:00', 2500, 'CANCELLED'), " +
                 "(1, 2, '2026-10-10', '09:30', 1500, 'BOOKED')");
 
-        // ----------------------------- ORSHAHN CREATE -------------------------------------------
-
+        // ----------------------------- PAYMENTS TABLE -------------------------------------------
         db.execSQL("CREATE TABLE payments (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "doctor_name TEXT, appointment_date TEXT, amount REAL," +
-                "method TEXT, last4 TEXT, status TEXT, paid_at TEXT)"
-        );
-
-        // ----------------------------- MAGHELESH CREATE ------------------------------------------
-
-        db.execSQL("CREATE TABLE " + TABLE_USERS + " (" +
-                "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "name TEXT NOT NULL, " +
-                "email TEXT UNIQUE NOT NULL, " +
-                "phone TEXT NOT NULL, " +
-                "dob TEXT, " +
-                "gender TEXT, " +
-                "password TEXT NOT NULL, " +
-                "emergency_contact TEXT)");
+                "method TEXT, last4 TEXT, status TEXT, paid_at TEXT)");
     }
 
     // AI-assisted (Claude)
@@ -135,12 +125,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // MVP: wipe and rebuild, children first because of the foreign keys
         db.execSQL("DROP TABLE IF EXISTS payments");
-        db.execSQL("DROP TABLE IF EXISTS saved_cards");
         db.execSQL("DROP TABLE IF EXISTS appointments");
         db.execSQL("DROP TABLE IF EXISTS doctors");
         db.execSQL("DROP TABLE IF EXISTS hospitals");
-        db.execSQL("DROP TABLE IF EXISTS users");
-        db.execSQL("DROP TABLE IF EXISTS payments");
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
         onCreate(db);
     }

@@ -14,7 +14,7 @@ import java.util.List;
 // AI-assisted (Claude). AlertDialog pattern from Lab Worksheet 7, Activity 4
 public class MyAppointmentsActivity extends AppCompatActivity {
 
-    private static final int TEMP_USER_ID = 1;   // replaced by the logged-in user later
+    private int currentUserId = 1;
 
     private DatabaseHelper db;
     private RecyclerView rvAppointments;
@@ -29,6 +29,16 @@ public class MyAppointmentsActivity extends AppCompatActivity {
         rvAppointments = findViewById(R.id.rvAppointments);
         tvEmpty = findViewById(R.id.tvEmpty);
         rvAppointments.setLayoutManager(new LinearLayoutManager(this));
+
+        currentUserId = getIntent().getIntExtra("userId", 1);
+        String email = getIntent().getStringExtra("email");
+        if (email != null && !email.isEmpty() && currentUserId == 1) {
+            android.database.Cursor cursor = db.getUser(email);
+            if (cursor != null && cursor.moveToFirst()) {
+                currentUserId = cursor.getInt(cursor.getColumnIndexOrThrow("id"));
+            }
+            if (cursor != null) cursor.close();
+        }
     }
 
     @Override
@@ -38,7 +48,7 @@ public class MyAppointmentsActivity extends AppCompatActivity {
     }
 
     private void loadAppointments() {
-        List<Appointment> list = db.getAppointmentsForUser(TEMP_USER_ID);
+        List<Appointment> list = db.getAppointmentsForUser(currentUserId);
         tvEmpty.setVisibility(list.isEmpty() ? android.view.View.VISIBLE
                 : android.view.View.GONE);
         rvAppointments.setAdapter(new AppointmentAdapter(list, this::confirmCancel));

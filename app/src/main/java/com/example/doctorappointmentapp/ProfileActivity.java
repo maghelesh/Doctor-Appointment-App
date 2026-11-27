@@ -46,10 +46,24 @@ public class ProfileActivity extends AppCompatActivity {
         tvGender = findViewById(R.id.tvGender);
         tvEmergency = findViewById(R.id.tvEmergency);
 
+        Button btnBook = findViewById(R.id.btnBookAppointment);
+        Button btnMyAppointments = findViewById(R.id.btnViewMyAppointments);
         Button btnEdit = findViewById(R.id.btnEditProfile);
         Button btnLogout = findViewById(R.id.btnLogout);
 
         loadProfile();
+
+        btnBook.setOnClickListener(v -> {
+            Intent intent = new Intent(this, AppointmentMainActivity.class);
+            intent.putExtra("email", email);
+            startActivity(intent);
+        });
+
+        btnMyAppointments.setOnClickListener(v -> {
+            Intent intent = new Intent(this, MyAppointmentsActivity.class);
+            intent.putExtra("email", email);
+            startActivity(intent);
+        });
 
         btnEdit.setOnClickListener(v -> {
             Intent intent = new Intent(this, EditProfileActivity.class);
